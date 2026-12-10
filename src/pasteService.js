@@ -326,19 +326,26 @@ async function resolvePasteIndex({ text, source, label, depth, visited }) {
 
     visited.add(childUrl);
 
-    const child = await fetchText(childUrl, `${label}/${reference}`);
-    const resolved = await resolvePasteIndex({
-      text: child.text,
-      source: child.source,
-      label: `${label}/${reference}`,
-      depth: depth + 1,
-      visited,
-    });
+    try {
+      const child = await fetchText(childUrl, `${label}/${reference}`);
+      const resolved = await resolvePasteIndex({
+        text: child.text,
+        source: child.source,
+        label: `${label}/${reference}`,
+        depth: depth + 1,
+        visited,
+      });
 
-    chunks.push(resolved.text);
-    allSources.push(...resolved.sources);
-    indexSources.push(...resolved.indexSources);
-    directFiles += resolved.directFiles;
+      chunks.push(resolved.text);
+      allSources.push(...resolved.sources);
+      indexSources.push(...resolved.indexSources);
+      directFiles += resolved.directFiles;
+    } catch (error) {
+      // Un paste indisponible ne doit pas faire échouer toute la bibliothèque.
+      console.warn(
+        `[Paste] Référence ignorée (${label}/${reference}) : ${error.message}`
+      );
+    }
   }
 
   return {
